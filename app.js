@@ -426,12 +426,25 @@
     deliver(a);
   }
 
+  // A tab may have been opened before the collector URL was published or changed.
+  function refreshConfig() {
+    return new Promise(function (resolve) {
+      const s = document.createElement("script");
+      s.src = "config.js?t=" + Date.now();
+      s.onload = s.onerror = function () { resolve(); };
+      setTimeout(resolve, 5000);
+      document.head.appendChild(s);
+    });
+  }
+
   async function deliver(a) {
+    await refreshConfig();
+    const endpoint = (window.SURVEY_CONFIG || CFG).endpoint || CFG.endpoint;
     const record = { survey: "jeju-lowsalt-stage", submitted_at: new Date().toISOString(), answers: a };
     const text = JSON.stringify(record, null, 2);
-    if (CFG.endpoint) {
+    if (endpoint) {
       try {
-        const res = await fetch(CFG.endpoint, { method: "POST", credentials: "omit",
+        const res = await fetch(endpoint, { method: "POST", credentials: "omit",
           headers: { "Content-Type": "text/plain;charset=utf-8" }, body: text });
         const body = await res.json();
         if (body.ok) { clearDraft(); return showDone(); }
